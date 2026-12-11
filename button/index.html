@@ -132,6 +132,7 @@
 
   async function gh(path, opts = {}) {
     const res = await fetch(API + path, {
+      cache: "no-store",  // GitHub sends max-age=60; we want live run status
       ...opts,
       headers: {
         "Accept": "application/vnd.github+json",
@@ -175,6 +176,7 @@
   }
 
   let pollTimer = null;
+  let pressedAt = 0;  // after a press, poll fast until GitHub lists the new run
 
   async function loadRuns() {
     try {
@@ -221,8 +223,11 @@
       }
       show("busy", active);
       show("runs-card", true);
+      const waitingForNew = pressedAt && Date.now() - pressedAt < 90000 &&
+        !data.workflow_runs.some(r => new Date(r.created_at) >= pressedAt - 5000);
+      if (!waitingForNew) pressedAt = 0;
       clearTimeout(pollTimer);
-      pollTimer = setTimeout(loadRuns, active ? 10000 : 60000);
+      pollTimer = setTimeout(loadRuns, waitingForNew ? 3000 : active ? 10000 : 60000);
     } catch (e) {
       if (e.status === 401) { msg("run-msg", e.message, "bad"); }
       else { msg("run-msg", "Couldn't load runs: " + e.message, "bad"); }
@@ -273,7 +278,8 @@
       });
       $("note").value = "";
       msg("run-msg", "Started. It shows up below in a few seconds.", "ok");
-      setTimeout(loadRuns, 4000);
+      pressedAt = Date.now();
+      clearTimeout(pollTimer); pollTimer = setTimeout(loadRuns, 3000);
     } catch (e) {
       msg("run-msg", e.message, "bad");
     } finally {
