@@ -1,3 +1,3 @@
 # Rufus and Boba
 
-Built game only, published from the private source repo (commit b1cd9041ec22cfea97fb424c946a305a55513da8).
+Built game only, published from the private source repo (commit 35abc19e357e9c5fa993d32a3914d9459abdb4b0).
